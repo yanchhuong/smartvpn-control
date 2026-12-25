@@ -1,0 +1,75 @@
+# Smart VPN: the Local Server API. Secrets come from the environment, never from this file.
+#
+# The API connects as the limited role made by the "migrate" command. The schema owner's
+# credentials are used only by the operator commands (migrate, create-owner, reset-user).
+spring:
+  application:
+    name: smart-vpn-local-server-api
+  datasource:
+    url: ${SMARTVPN_DB_URL:jdbc:postgresql://localhost:5432/smartvpn_local}
+    username: ${SMARTVPN_DB_API_USER:}
+    password: ${SMARTVPN_DB_API_PASSWORD:}
+  jackson:
+    deserialization:
+      # A request with a field the API does not know is refused, not silently accepted.
+      fail-on-unknown-properties: true
+
+server:
+  # Threat T-11: the management API is not reachable from other machines unless the installer sets
+  # this server's LAN address (SERVER_ADDRESS). It never listens on every address by default, and
+  # refuses to start that way unless SMARTVPN_ALLOW_ALL_ADDRESSES is true.
+  address: 127.0.0.1
+  # Cloud's API uses 8080 (its development server 8085).
+  port: 8090
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        # Not Cloud's cookie name, so the two do not sign each other out on one development machine.
+        name: SMARTVPN_LOCAL_SESSION
+        http-only: true
+        secure: true
+        same-site: strict
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+smartvpn:
+  local:
+    security:
+      mfa-key-file: ${SMARTVPN_MFA_KEY_FILE:}
+      session-max-age: 12h
+      max-request-bytes: 16384
+      # true only to listen on every address on purpose (T-11). The API then warns at startup.
+      allow-all-addresses: ${SMARTVPN_ALLOW_ALL_ADDRESSES:false}
+    # Smart Axus Cloud (D-SVPN-024). The server talks to Cloud only outward; Cloud never connects in.
+    cloud:
+      url: ${SMARTVPN_CLOUD_URL:}
+      # This server's identity key: made at first start, readable only by this service. Back it up
+      # separately from the database.
+      key-dir: ${SMARTVPN_KEY_DIR:}
+      # How often a pending or approved server asks Cloud for its status, and an approved one for the
+      # device list (slice 2.2).
+      status-interval: 60s
+      connect-timeout: 10s
+      request-timeout: 20s
+      # Development and test builds only: the root key of Cloud's development server (its
+      # target/dev-signing/root.pub). A release build refuses to start with it (D-SVPN-019).
+      dev-root-public-key: ${SMARTVPN_DEV_ROOT_PUBLIC_KEY:}
+    rate-limits:
+      login-failures-per-email:
+        max: 5
+        window: 15m
+      login-failures-per-address:
+        max: 20
+        window: 15m

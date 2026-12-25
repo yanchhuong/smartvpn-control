@@ -1,0 +1,235 @@
+[vm-b] $ smartvpn-engine down -config /etc/smart-vpn/engine.json
+removed interface svpn0 and its routes; the key stays in the key store
+exit 0
+
+[vm-a] $ smartvpn-engine down -config /etc/smart-vpn/engine.json
+removed interface svpn0 and its routes; the key stays in the key store
+exit 0
+
+[vm-a] $ smartvpn-engine apply -config /etc/smart-vpn/engine.json
+time=2026-12-23T22:31:47.618+07:00 level=INFO msg=done step="create interface" interface=svpn0
+time=2026-12-23T22:31:47.618+07:00 level=INFO msg=done step="configure WireGuard (1 peer changes)" interface=svpn0
+time=2026-12-23T22:31:47.618+07:00 level=INFO msg=done step="add address 10.201.0.1/32" interface=svpn0
+time=2026-12-23T22:31:47.619+07:00 level=INFO msg=done step="bring up" interface=svpn0
+time=2026-12-23T22:31:47.619+07:00 level=INFO msg=done step="add route 10.201.0.2/32" interface=svpn0
+applied 7 change(s):
+  - create WireGuard interface svpn0
+  - load this machine's private key from the key store into svpn0
+  - listen on UDP port 51821
+  - add peer vm-b (HEbtLR0a…)
+  - add address 10.201.0.1/32
+  - bring svpn0 up
+  - add route 10.201.0.2/32 via svpn0
+verified: the system now matches the configuration
+exit 0
+
+[vm-a] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: not connected
+  peer vm-b (HEbtLR0a…): waiting-for-handshake
+      no handshake yet: the peer has not answered (is it running, and is its UDP port reachable?)
+exit 5
+
+[vm-b] $ smartvpn-engine apply -config /etc/smart-vpn/engine.json
+time=2026-12-23T22:31:47.790+07:00 level=INFO msg=done step="create interface" interface=svpn0
+time=2026-12-23T22:31:47.790+07:00 level=INFO msg=done step="configure WireGuard (1 peer changes)" interface=svpn0
+time=2026-12-23T22:31:47.790+07:00 level=INFO msg=done step="add address 10.201.0.2/32" interface=svpn0
+time=2026-12-23T22:31:47.791+07:00 level=INFO msg=done step="bring up" interface=svpn0
+time=2026-12-23T22:31:47.791+07:00 level=INFO msg=done step="add route 10.201.0.1/32" interface=svpn0
+applied 6 change(s):
+  - create WireGuard interface svpn0
+  - load this machine's private key from the key store into svpn0
+  - add peer vm-a (BjLnU474…)
+  - add address 10.201.0.2/32
+  - bring svpn0 up
+  - add route 10.201.0.1/32 via svpn0
+verified: the system now matches the configuration
+exit 0
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: configuration refused:
+  - peer "vm-a": allowed_ips entry 0.0.0.0/0 would send all traffic through the tunnel; that is full_tunnel, which is not supported yet
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: configuration refused:
+  - peer "vm-a": allowed_ips entry ::/0 would send all traffic through the tunnel; that is full_tunnel, which is not supported yet
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: configuration refused:
+  - full_tunnel is not supported yet: sending all traffic through the tunnel needs DNS and leak protection designed first (Slice 4)
+  - peer "vm-a": allowed_ips entry 0.0.0.0/0 would send all traffic through the tunnel; that is full_tunnel, which is not supported yet
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: configuration refused:
+  - peer "vm-a": public_key is not a valid WireGuard public key
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: configuration refused:
+  - peer "other": allowed_ips entry 10.201.0.1/32 overlaps 10.201.0.0/24 of peer "vm-a"; each address may belong to one peer only
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: refused, nothing was changed:
+  - allowed range 10.200.0.0/25 overlaps the existing route 10.200.0.0/24 on wg0; overlapping ranges need an explicit renumbering or NAT plan first
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-bad.json
+error: configuration refused:
+  - configuration is not valid JSON for this engine: json: unknown field "private_key"
+exit 3
+
+[vm-b] $ (3 x smartvpn-engine apply during a ping)
+no changes: the system already matches the configuration
+exit 0
+no changes: the system already matches the configuration
+exit 0
+no changes: the system already matches the configuration
+exit 0
+40 packets transmitted, 40 received, 0% packet loss
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: connected
+  peer vm-a (BjLnU474…): connected
+      handshake 14s ago; all 1 allowed ranges route through svpn0
+      endpoint 192.168.252.2:51821, received 5596 B, sent 5684 B
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: not connected
+  peer vm-a (BjLnU474…): route-missing
+      traffic for 10.201.0.1/32 leaves through enp0s1, not svpn0; run apply
+      endpoint 192.168.252.2:51821, received 5596 B, sent 5684 B
+exit 5
+
+[vm-b] $ smartvpn-engine apply -config /etc/smart-vpn/engine.json
+time=2026-12-23T22:32:02.611+07:00 level=INFO msg=done step="add route 10.201.0.1/32" interface=svpn0
+applied 1 change(s):
+  - add route 10.201.0.1/32 via svpn0
+verified: the system now matches the configuration
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: connected
+  peer vm-a (BjLnU474…): connected
+      handshake 15s ago; all 1 allowed ranges route through svpn0
+      endpoint 192.168.252.2:51821, received 5596 B, sent 5684 B
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: not connected
+  peer vm-a (BjLnU474…): interface-down
+      interface svpn0 is down; run apply
+      endpoint 192.168.252.2:51821, received 5596 B, sent 5684 B
+exit 5
+
+[vm-b] $ smartvpn-engine apply -config /etc/smart-vpn/engine.json
+time=2026-12-23T22:32:03.023+07:00 level=INFO msg=done step="bring up" interface=svpn0
+time=2026-12-23T22:32:03.023+07:00 level=INFO msg=done step="add route 10.201.0.1/32" interface=svpn0
+applied 2 change(s):
+  - bring svpn0 up
+  - add route 10.201.0.1/32 via svpn0
+verified: the system now matches the configuration
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: connected
+  peer vm-a (BjLnU474…): connected
+      handshake 0s ago; all 1 allowed ranges route through svpn0
+      endpoint 192.168.252.2:51821, received 5688 B, sent 5864 B
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: not connected
+  peer vm-a (BjLnU474…): peer-missing
+      this peer is not configured on the interface; run apply
+exit 5
+
+[vm-b] $ smartvpn-engine apply -config /etc/smart-vpn/engine.json
+time=2026-12-23T22:32:03.460+07:00 level=INFO msg=done step="configure WireGuard (1 peer changes)" interface=svpn0
+applied 1 change(s):
+  - add peer vm-a (BjLnU474…)
+verified: the system now matches the configuration
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: connected
+  peer vm-a (BjLnU474…): connected
+      handshake 0s ago; all 1 allowed ranges route through svpn0
+      endpoint 192.168.252.2:51821, received 92 B, sent 180 B
+exit 0
+
+[vm-b] $ smartvpn-engine down -config /etc/smart-vpn/engine.json
+removed interface svpn0 and its routes; the key stays in the key store
+exit 0
+
+[vm-a] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: not connected
+  peer vm-b (HEbtLR0a…): handshake-stale
+      last handshake 3m0s ago, older than 3m0s; the peer is unreachable, or idle with no keepalive
+      endpoint 192.168.252.3:46946, received 6044 B, sent 5780 B
+exit 5
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: not connected
+  peer vm-a (BjLnU474…): interface-missing
+      interface svpn0 does not exist; run apply
+exit 5
+
+[vm-b] $ smartvpn-engine apply -config /etc/smart-vpn/engine.json
+time=2026-12-23T22:35:04.286+07:00 level=INFO msg=done step="create interface" interface=svpn0
+time=2026-12-23T22:35:04.287+07:00 level=INFO msg=done step="configure WireGuard (1 peer changes)" interface=svpn0
+time=2026-12-23T22:35:04.287+07:00 level=INFO msg=done step="add address 10.201.0.2/32" interface=svpn0
+time=2026-12-23T22:35:04.287+07:00 level=INFO msg=done step="bring up" interface=svpn0
+time=2026-12-23T22:35:04.288+07:00 level=INFO msg=done step="add route 10.201.0.1/32" interface=svpn0
+applied 6 change(s):
+  - create WireGuard interface svpn0
+  - load this machine's private key from the key store into svpn0
+  - add peer vm-a (BjLnU474…)
+  - add address 10.201.0.2/32
+  - bring svpn0 up
+  - add route 10.201.0.1/32 via svpn0
+verified: the system now matches the configuration
+exit 0
+
+[vm-a] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: connected
+  peer vm-b (HEbtLR0a…): connected
+      handshake 0s ago; all 1 allowed ranges route through svpn0
+      endpoint 192.168.252.3:39109, received 6224 B, sent 5872 B
+exit 0
+
+[vm-b] $ smartvpn-engine status -config /etc/smart-vpn/engine.json
+interface svpn0: connected
+  peer vm-a (BjLnU474…): connected
+      handshake 0s ago; all 1 allowed ranges route through svpn0
+      endpoint 192.168.252.2:51821, received 92 B, sent 180 B
+exit 0
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-role.json
+error: configuration refused:
+  - roles: "connector" cannot be switched on: the Connector role routes traffic into a LAN and may only be switched on by signed, authorized configuration from Smart Axus Cloud or the Local Server; that arrives in a later slice (Phase 3)
+exit 3
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-role.json
+error: configuration refused:
+  - roles: "relay" cannot be switched on: the Relay role only runs on authorized relay infrastructure, switched on by signed configuration; that arrives in a later phase (Phase 4)
+exit 3
+
+[vm-b] $ smartvpn-engine validate -config /etc/smart-vpn/engine.json
+configuration is valid: interface svpn0, address 10.201.0.2/32, 1 peer(s), roles [client]
+exit 0
+
+[vm-b] $ smartvpn-engine apply -config /tmp/s2-wg0.json
+error: refused, nothing was changed:
+  - interface wg0 already exists and was not created by the Smart VPN engine (for example, wg-quick made it); the engine will not take it over, so choose another interface.name
+  - allowed range 10.201.0.1/32 overlaps the existing route 10.201.0.1/32 on svpn0; overlapping ranges need an explicit renumbering or NAT plan first
+exit 3
+
+[vm-b] $ smartvpn-engine down -config /tmp/s2-wg0.json
+error: refused, nothing was changed:
+  - interface wg0 was not created by the Smart VPN engine; the engine will not remove it
+exit 3
+

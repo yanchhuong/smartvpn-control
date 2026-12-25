@@ -1,0 +1,16 @@
+# Build output
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Local key files and settings: never commit
+*.key
+.env
+.env.*
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/

@@ -1,0 +1,5 @@
+# Smart Axus's production root public keys (D-SVPN-019), one per line: Base64url without padding of
+# the raw 32-byte Ed25519 key (43 characters). Lines starting with # are comments.
+#
+# Empty until the root key ceremony has been held, so until then a release build accepts no device
+# list from Cloud. Only public keys belong here: the root's private key never enters this repository.

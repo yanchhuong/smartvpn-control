@@ -1,0 +1,81 @@
+# Smart VPN: Smart Axus Cloud API. Secrets come from the environment, never from this file.
+#
+# The API connects as the limited role made by the "migrate" command. The schema owner's
+# credentials are used only by the operator commands (migrate, create-tenant).
+spring:
+  application:
+    name: smart-vpn-cloud-api
+  datasource:
+    url: ${SMARTVPN_DB_URL:jdbc:postgresql://localhost:5432/smartvpn}
+    username: ${SMARTVPN_DB_API_USER:}
+    password: ${SMARTVPN_DB_API_PASSWORD:}
+  jackson:
+    deserialization:
+      # A request with a field the API does not know is refused, not silently accepted.
+      fail-on-unknown-properties: true
+
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: SMARTVPN_SESSION
+        http-only: true
+        secure: true
+        same-site: strict
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+smartvpn:
+  enrollment:
+    code-ttl: 15m
+    proof-max-age: 10m
+  device-auth:
+    audience: smartvpn-device-api
+    max-token-lifetime: 5m
+    clock-skew: 2m
+    last-seen-update-interval: 60s
+  # Local Servers' signed requests (D-SVPN-024). Their own audience, so a device token cannot be used.
+  server-auth:
+    audience: smartvpn-server-api
+    max-token-lifetime: 5m
+    clock-skew: 2m
+    last-seen-update-interval: 60s
+  security:
+    mfa-key-file: ${SMARTVPN_MFA_KEY_FILE:}
+    session-max-age: 12h
+    max-request-bytes: 16384
+  # Signed device configurations (D-SVPN-019). The API does not start without all three.
+  signing:
+    root-public-key: ${SMARTVPN_SIGNING_ROOT_PUBLIC_KEY:}
+    key-file: ${SMARTVPN_SIGNING_KEY_FILE:}
+    key-set-file: ${SMARTVPN_SIGNING_KEY_SET_FILE:}
+    # How long a device keeps working without reaching Cloud (D-SVPN-026). Never past the signing
+    # key's end, and at most 7 days, which the Go Engine refuses to go beyond.
+    config-lifetime: 72h
+    # The signed device list Local Servers fetch (Phase 2 slice 2.2, D-SVPN-025). Optional: without a
+    # key, the snapshot calls answer 503 and a Cloud with no Local Servers needs nothing more.
+    snapshot-key-file: ${SMARTVPN_SIGNING_SNAPSHOT_KEY_FILE:}
+    # How long a Local Server's list counts as current without Cloud (D-SVPN-026). At most 7 days.
+    snapshot-lifetime: 72h
+  rate-limits:
+    enrollment-failures-per-address:
+      max: 10
+      window: 10m
+    login-failures-per-email:
+      max: 5
+      window: 15m
+    login-failures-per-address:
+      max: 20
+      window: 15m

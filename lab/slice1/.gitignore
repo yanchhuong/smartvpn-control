@@ -1,0 +1,2 @@
+# Downloaded VM images are large and reproducible; never commit them.
+*.img

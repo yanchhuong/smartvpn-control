@@ -1,0 +1,80 @@
+@import "tailwindcss";
+/* Bundled with the console, so the Content-Security-Policy's font-src 'self' holds: no font is fetched from another site. */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/*
+ * The design of the Smart VPN UI sample ("smart-vpn-ui 2/src/shared/index.css"): one set of colour tokens, named for
+ * what they mean (ok, warn, bad), with a dark variant. Write these names, never a palette colour such as blue-600, so
+ * a colour changes here alone.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --canvas: #eef5fc; --surface: #ffffff; --subtle: #f5f8fc; --line: #e1e8f1; --control: #8794aa;
+  --text: #0f1b2d; --text-2: #52607a; --muted: #64728a;
+  --primary: #1f6feb; --primary-hover: #1a5fcc; --primary-soft: #e8f1fe; --primary-text: #1a5fcc;
+  --ok: #0b7a53; --ok-soft: #e3f8ef; --warn: #8f5200; --warn-soft: #fff3dc; --warn-bar: #b86a00;
+  --bad: #b4232f; --bad-soft: #fdebec; --idle: #52607a; --idle-soft: #eef1f6;
+  --data-1: #1f6feb; --data-2: #0e9f8e;
+  --focal: #10151d; --focal-raised: #1b2431; --focal-text: #e6edf7; --focal-muted: #9aa8bd;
+  --elev-card: 0 1px 2px rgb(15 27 45 / 0.04), 0 4px 16px rgb(15 27 45 / 0.04);
+  --elev-pop: 0 8px 32px rgb(15 27 45 / 0.16);
+}
+.dark {
+  color-scheme: dark;
+  --canvas: #0d121a; --surface: #151c27; --subtle: #1b2431; --line: #263142; --control: #66758e;
+  --text: #e6edf7; --text-2: #a9b6ca; --muted: #8896ad;
+  --primary-soft: #1b2d4a; --primary-text: #7db2ff;
+  --ok: #5fe3b0; --ok-soft: #12352b; --warn: #ffc56b; --warn-soft: #3a2a10; --warn-bar: #ffc56b;
+  --bad: #ff9aa2; --bad-soft: #40191e; --idle: #a9b6ca; --idle-soft: #232d3c;
+  --data-1: #5b9dff; --data-2: #2fc4b0; --focal: #0a0e14;
+  --elev-card: 0 0 0 1px #263142;
+  --elev-pop: 0 0 0 1px #263142, 0 8px 32px rgb(0 0 0 / 0.5);
+}
+
+/* Smart Axus Cloud: a neutral ground with a light aqua corner (index.html puts the class on <body>). */
+.cloud { --canvas: #f1f3f5; --subtle: #f4f6f8; --line: #e4e8ec; background-image: radial-gradient(900px 420px at 88% -60px, #bff0ea 0%, transparent 70%); background-repeat: no-repeat; }
+.dark .cloud { --canvas: #0d1117; --subtle: #1b2431; --line: #263142; background-image: radial-gradient(900px 420px at 88% -60px, #12353a 0%, transparent 70%); }
+
+@theme inline {
+  --font-sans: "Geist Variable", "Segoe UI", "Khmer UI", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --color-canvas: var(--canvas); --color-surface: var(--surface); --color-subtle: var(--subtle);
+  --color-line: var(--line); --color-control: var(--control);
+  --color-ink: var(--text); --color-ink-2: var(--text-2); --color-muted: var(--muted);
+  --color-primary: var(--primary); --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft); --color-primary-text: var(--primary-text);
+  --color-ok: var(--ok); --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn); --color-warn-soft: var(--warn-soft); --color-warn-bar: var(--warn-bar);
+  --color-bad: var(--bad); --color-bad-soft: var(--bad-soft);
+  --color-idle: var(--idle); --color-idle-soft: var(--idle-soft);
+  --color-data-1: var(--data-1); --color-data-2: var(--data-2);
+  --color-focal: var(--focal); --color-focal-raised: var(--focal-raised);
+  --color-focal-text: var(--focal-text); --color-focal-muted: var(--focal-muted);
+  --radius-control: 10px; --radius-card: 16px;
+  --shadow-card: var(--elev-card); --shadow-pop: var(--elev-pop);
+}
+
+@layer base {
+  body { @apply bg-canvas font-sans text-sm text-ink tabular-nums antialiased; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* 16px stops iOS from zooming the page when a field gets focus. */
+  @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /*
+   * Every dropdown draws the same chevron, 0.75rem from its right edge, instead of the browser's own arrow, which
+   * macOS draws against the edge whatever the padding.
+   */
+  select:where(:not([multiple]):not([size])) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238794aa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+    padding-right: 2.25rem;
+  }
+}

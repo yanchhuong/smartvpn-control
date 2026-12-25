@@ -1,0 +1,11 @@
+import { useState } from "react";
+import { CircleCheck, CircleDashed } from "lucide-react";
+import { useWorld } from "../sample/world";
+import { Button, Field, Notice } from "../shared/ui";
+
+export function Setup() {
+  const w = useWorld(), [code, setCode] = useState(""), [tried, setTried] = useState(false), clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), err = clean.length < 12 ? "Enter all 12 characters of the code." : "";
+  if (w.server.registration === "new") return <main className="rounded-card bg-surface p-6 shadow-card sm:p-8"><h1 className="text-2xl font-semibold tracking-tight">Register this server</h1><p className="mt-1 mb-6 text-ink-2">Your organization's administrator creates the code in Smart Axus Cloud.</p><form noValidate className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!err) w.registerServer(); }}><Field label="Registration code" autoFocus value={clean.match(/.{1,4}/g)?.join("-") ?? ""} onChange={(e) => setCode(e.target.value)} error={tried ? err : ""} placeholder="XXXX-XXXX-XXXX" autoComplete="off" style={{ fontFamily: "var(--font-mono)" }} help="Sample: any 12 letters and numbers work." /><Notice tone="idle">This server creates its own keys. The private keys stay on this machine. Registering does not turn it into a router.</Notice><Button kind="primary" type="submit">Register server</Button></form></main>;
+  const steps: [string, boolean][] = [["Keys created on this server", true], ["Code accepted by Cloud", true], ["Administrator approves this server in Cloud", false], ["First configuration arrives", false]];
+  return <main className="rounded-card bg-surface p-6 shadow-card sm:p-8"><h1 className="text-2xl font-semibold tracking-tight">Waiting for approval</h1><p className="mt-1 mb-6 text-ink-2">Ask your organization's administrator to approve this server in Smart Axus Cloud. This page continues by itself.</p><ol className="flex flex-col gap-4">{steps.map(([t, done]) => <li key={t} className={`flex items-center gap-3 ${done ? "" : "text-ink-2"}`}>{done ? <CircleCheck size={22} className="shrink-0 text-ok" /> : <CircleDashed size={22} className="shrink-0" />}{t}<span className="sr-only">{done ? ", done" : ", waiting"}</span></li>)}</ol></main>;
+}
