@@ -100,7 +100,7 @@ show-keyset  -pub root.pub [-as-input] keyset.jws        verify a key set; -as-i
 - It runs only on a computer with no network connection. It refuses otherwise, and lists the connected interfaces. `-allow-online` is for development and tests only.
 - It never replaces a file: not a root key, not a signed key set.
 - It checks a key set before asking for the passphrase. It also checks the signed result with the engine's own code before writing it.
-- It uses two Go libraries, `golang.org/x/crypto` (the OpenSSH key format) and `golang.org/x/term` (passphrase without echo). Neither adds anything to `smartvpn-engine`: `golang.org/x/term` is not linked into it, and `golang.org/x/crypto` already was, through `wgctrl`.
+- It uses two Go libraries, `golang.org/x/crypto` (the OpenSSH key format) and `golang.org/x/term` (passphrase without echo). `golang.org/x/crypto` was already linked into `smartvpn-engine` through `wgctrl`. `golang.org/x/term` is linked into it too since 2026-12-25: `enroll` uses it so a typed enrollment code is not shown on screen.
 
 Build it for the offline computer, for example Linux on amd64:
 

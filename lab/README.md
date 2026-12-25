@@ -234,6 +234,14 @@ To try the engine by hand against the same API (the code goes in on standard inp
 
 `connect`, `disconnect` and `run` change the machine's network, so they run only on Linux, as root.
 
+Typed at a terminal, the code is not shown. To check that, with no Cloud needed (it types a made-up code; the Cloud address is a closed loopback port, so nothing is sent):
+
+```sh
+python3 lab/slice4/hidden-code-check.py /tmp/smartvpn-engine
+```
+
+It runs `enroll` in a pseudo-terminal and exits with 0 only if the prompt appears, says the code is not shown, and the typed code never appears on the terminal. Results: [2026-12-25-hidden-code-runs.md](slice4/results/2026-12-25-hidden-code-runs.md).
+
 ### Results
 
 | Date | Report | Outcome |

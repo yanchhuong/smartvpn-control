@@ -17,7 +17,7 @@ In part 1 the engine did **not** use that configuration to build a tunnel, becau
 
 | Command | What it does |
 |---|---|
-| `enroll -cloud URL [-name NAME] [-keys DIR]` | Reads the code from standard input. Creates whichever keys are missing, enrolls, and saves the enrollment record. Checks the key set in Cloud's answer and stores it (section 10.2) |
+| `enroll -cloud URL [-name NAME] [-keys DIR]` | Reads the code from standard input, without showing it when typed at a terminal. Creates whichever keys are missing, enrolls, and saves the enrollment record. Checks the key set in Cloud's answer and stores it (section 10.2) |
 | `cloud-status [-wait D] [-json] [-keys DIR]` | Asks Cloud how the enrollment stands. With `-wait`, asks every 10 seconds until an administrator decides, or for at most `D` |
 | `cloud-config [-json] [-keys DIR]` | Fetches the signed configuration, checks it (section 10.3), stores it and shows it. It never applies it |
 | `cloud-endpoint [-set IP:PORT [-listen-port N] \| -clear] [-keys DIR]` | Shows, sets or clears where other devices can reach this one, reporting it to Cloud in a signed request (section 10.5). Part 2 |
@@ -26,7 +26,7 @@ In part 1 the engine did **not** use that configuration to build a tunnel, becau
 | `run [-interface svpn0] [-every 5m] [-keys DIR]` | Keeps the tunnel matched to Cloud's configuration until stopped (section 10.6). Part 2, Linux only |
 | `status [-interface svpn0] [-json] [-keys DIR]` | Without `-config`: the state of the tunnel built by `connect`, from the stored configuration, without asking Cloud. Part 2, Linux only |
 
-**The code never goes on the command line.** Other users of a machine can read every process's command line, and shells save it in their history. `enroll` reads the code from standard input: it asks for it when run in a terminal, or reads it from a pipe or file (`< code.txt`). If the code is given as an argument, `enroll` refuses without repeating the arguments. The code is never printed, logged, or saved. A typed code is shown on screen as it is typed, because the engine has no hidden-input library (it would be a new dependency). The code is short-lived and works once.
+**The code never goes on the command line.** Other users of a machine can read every process's command line, and shells save it in their history. `enroll` reads the code from standard input: it asks for it when run in a terminal, or reads it from a pipe or file (`< code.txt`). If the code is given as an argument, `enroll` refuses without repeating the arguments. The code is never printed, logged, or saved. Typed at a terminal, the code is not shown on screen (built on 2026-12-25 with `golang.org/x/term`, already in the module for the offline root tool), so it is not left in the terminal's scrollback; the prompt says so. The code is short-lived and works once.
 
 The device name defaults to the machine's host name. It is a label for administrators, not a security identity.
 
@@ -112,7 +112,6 @@ Not verified: Windows (no test machine), Linux, real HTTPS with a public certifi
 | Blocking company ranges while the tunnel is down (T-27) | Designed in [go-engine-slice-2.md §7](go-engine-slice-2.md#7-blocking-company-ranges-while-the-tunnel-is-down-t-27-design-only), not built. Today a peer without an endpoint keeps its route into the tunnel, but a removed tunnel removes its routes too |
 | Host names as endpoints | Endpoints are IP:port only, as in Slice 2 |
 | Key rotation and re-enrollment with a new identity | Later in Slice 4 or after it. Today a rejected, revoked or unrecognized device must delete its key folder and enroll as a new device. The engine never deletes keys by itself |
-| Hidden input when the code is typed | Not built. `golang.org/x/term` is now in the module for the offline root tool, so this would need no new download, but it would link the library into the engine |
 | A custom certificate authority for a private Cloud | Not needed yet: only loopback HTTP and publicly trusted HTTPS are supported |
 | Pinning Cloud's TLS certificate (T-03) | Open in D-SVPN-019. Configurations no longer depend on TLS alone: they are signed |
 
@@ -241,6 +240,7 @@ On macOS 26.5.2 (arm64), Go 1.27.5, 2026-12-25:
   - an older tunnel stayed up when a newer configuration could not be applied;
   - `run` did not read an endpoint change until it restarted;
   - an endpoint could be reported with no fixed listen port.
+- **The code is not shown when typed** (2026-12-25). [`lab/slice4/hidden-code-check.py`](../../lab/slice4/hidden-code-check.py) runs `enroll` in a pseudo-terminal, types a made-up code and reads everything the terminal shows: 5 of 5 checks in two runs on macOS. The same check against the build from `main` failed 2 of them, because the code appeared after the prompt, so the check tells the two apart. The pipe path is covered by the existing unit tests. Not run on Linux or Windows terminals ([report](../../lab/slice4/results/2026-12-25-hidden-code-runs.md)).
 - **Against the real Cloud API.** [`lab/slice4/enroll-e2e.mjs`](../../lab/slice4/enroll-e2e.mjs) ran against `LocalDevServer`, on a fresh database each time, with one engine built with the development root and one built without a root. Both runs passed 34 of 34 checks. The 9 new checks cover:
   - the key set and signature checked against the built-in root;
   - the tunnel address and peer address rules;

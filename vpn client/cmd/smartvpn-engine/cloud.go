@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/term"
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 
 	"smartvpn/engine/internal/client/cloud"
@@ -49,13 +51,29 @@ func defaultDeviceName() string {
 
 // readCode reads the enrollment code from standard input. It is never taken
 // from the command line, where other users of this machine can see it in the
-// process list, and never written to output or a log.
+// process list, and never written to output or a log. Typed at a terminal it
+// is not shown on the screen, so it is not left in the terminal's scrollback
+// or seen over a shoulder; from a pipe (scripts, tests) it is one line.
 func readCode(stdin io.Reader, stderr io.Writer) (string, error) {
-	if f, ok := stdin.(*os.File); ok {
-		if info, err := f.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
-			fmt.Fprint(stderr, "Enrollment code (from your administrator): ")
-		}
+	if f, ok := stdin.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+		return readHiddenCode(int(f.Fd()), stderr)
 	}
+	return codeLine(stdin)
+}
+
+// readHiddenCode reads the code from a terminal with echo off.
+func readHiddenCode(fd int, stderr io.Writer) (string, error) {
+	fmt.Fprint(stderr, "Enrollment code (from your administrator; it is not shown as you type): ")
+	b, err := term.ReadPassword(fd)
+	fmt.Fprintln(stderr)
+	if err != nil {
+		return "", fmt.Errorf("read the enrollment code: %w", err)
+	}
+	return codeLine(bytes.NewReader(b))
+}
+
+// codeLine takes the first line, at most 256 bytes, without surrounding space.
+func codeLine(stdin io.Reader) (string, error) {
 	line, err := bufio.NewReader(io.LimitReader(stdin, 256)).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", fmt.Errorf("read the enrollment code: %w", err)

@@ -151,6 +151,8 @@ Design and verification: [design/client-slice-4.md §10](../design/client-slice-
 
 **The offline root-key tool (2026-12-25).** It is D-SVPN-019's "offline tool", not an S4 criterion. `smartvpn-root` makes the root key and signs key sets. It passed its unit tests and 23 planted faults. In a rehearsal against the real Cloud API, it rotated Cloud's online key and withdrew one, and the device then refused the withdrawn key even with the older key set that listed it: runs 3 and 4, 23 of 23 ([report](../../lab/slice4/results/2026-12-25-keyset-rotation-runs.md), [design](../design/offline-root-tool.md)). Its procedure is a draft for review.
 
+**The enrollment code is not shown when typed (2026-12-25), towards S4-02.** S4-02 asks that the code is never on a command line or in a log. In addition, `enroll` now reads a typed code with echo off, so it is not left on screen or in the terminal's scrollback. A pseudo-terminal check passed 5 of 5 twice on macOS, and failed against the build from `main`, which showed the code ([report](../../lab/slice4/results/2026-12-25-hidden-code-runs.md)). S4-02 stays partly shown: nothing here ran on Windows.
+
 ## Phase 1 exit criteria
 
 From the roadmap:
